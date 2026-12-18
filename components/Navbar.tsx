@@ -3,12 +3,14 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Calendar, Compass, Menu, X } from "lucide-react";
+import { Activity, Calendar, Compass, Calculator, BookOpen, Menu, X } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/", label: "Live Wire", icon: Activity, match: (p: string) => p === "/" || p.startsWith("/news") },
-  { href: "/calendar", label: "Economic Calendar", icon: Calendar, match: (p: string) => p.startsWith("/calendar") },
+  { href: "/calendar", label: "Calendar", icon: Calendar, match: (p: string) => p.startsWith("/calendar") },
   { href: "/bias/xauusd", label: "Market Radar", icon: Compass, match: (p: string) => p.startsWith("/bias") },
+  { href: "/calculator", label: "Lot Guard", icon: Calculator, match: (p: string) => p.startsWith("/calculator") },
+  { href: "/guides", label: "Guides", icon: BookOpen, match: (p: string) => p.startsWith("/guides") },
 ];
 
 function getActiveDeskSession(utcHour: number): { label: string; isWeekend: boolean } {

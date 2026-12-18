@@ -89,8 +89,11 @@ export default function RootLayout({
                 <Link href="/calendar" className="hover:text-accent transition-colors py-1">
                   Economic Calendar
                 </Link>
-                <Link href="/calendar#risk-guard" className="hover:text-accent transition-colors py-1">
+                <Link href="/calculator" className="hover:text-accent transition-colors py-1">
                   Lot Size Guard
+                </Link>
+                <Link href="/guides" className="hover:text-accent transition-colors py-1">
+                  Macro Guides
                 </Link>
                 <Link href="/bias/xauusd" className="hover:text-accent transition-colors py-1">
                   Gold (XAU/USD)

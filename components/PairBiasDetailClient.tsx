@@ -9,6 +9,7 @@ import BiasMeter from "@/components/BiasMeter";
 import TradingViewMiniChart from "@/components/TradingViewMiniChart";
 import MacroRiskCalculator from "@/components/MacroRiskCalculator";
 import AdSlot from "@/components/AdSlot";
+import PartnerDeskCard from "@/components/PartnerDeskCard";
 import {
   ArrowLeft,
   Compass,
@@ -262,6 +263,8 @@ export default function PairBiasDetailClient({
       </article>
 
       <AdSlot />
+
+      <PartnerDeskCard />
 
       {/* Prop-Firm Lot Size Calculator */}
       <MacroRiskCalculator />

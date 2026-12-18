@@ -9,6 +9,8 @@ import BiasMeter from "@/components/BiasMeter";
 import TradingViewMiniChart from "@/components/TradingViewMiniChart";
 import ArticleActions from "@/components/ArticleActions";
 import AdSlot from "@/components/AdSlot";
+import JsonLd from "@/components/JsonLd";
+import { getSiteUrl } from "@/lib/siteUrl";
 import {
   ArrowLeft,
   Clock,
@@ -66,6 +68,25 @@ export default async function NewsArticlePage({ params }: NewsArticlePageProps) 
   }
 
   const relatedStories = getAllEvents().filter((e) => e.slug !== slug).slice(0, 3);
+  const siteUrl = getSiteUrl();
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: event.title,
+    description: event.summaryWhatHappened,
+    image: event.imageUrl ? [event.imageUrl] : undefined,
+    datePublished: event.date || new Date().toISOString().split("T")[0],
+    author: {
+      "@type": "Organization",
+      name: event.author || "MacroPulse Desk",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "MacroPulse Wire",
+      url: siteUrl,
+    },
+    mainEntityOfPage: `${siteUrl}/news/${event.slug}`,
+  };
   const isNvda = event.slug.includes("nvda");
   const isJpy = event.currency === "JPY";
   const retailLongPct = isNvda ? 34 : isJpy ? 22 : 84;
@@ -73,6 +94,7 @@ export default async function NewsArticlePage({ params }: NewsArticlePageProps) 
 
   return (
     <article className="max-w-4xl mx-auto space-y-10">
+      <JsonLd data={articleJsonLd} />
       {/* Breadcrumbs & Working Share / Save Controls */}
       <nav aria-label="Breadcrumb" className="flex items-center justify-between gap-4 text-xs">
         <div className="flex items-center gap-2 text-ink-secondary min-w-0">

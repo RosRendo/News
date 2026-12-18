@@ -11,6 +11,7 @@ import NextRiskHeroCountdown from "@/components/NextRiskHeroCountdown";
 import LiveReleaseCountdown from "@/components/LiveReleaseCountdown";
 import MacroRiskCalculator from "@/components/MacroRiskCalculator";
 import AdSlot from "@/components/AdSlot";
+import PartnerDeskCard from "@/components/PartnerDeskCard";
 import {
   Calendar as CalendarIcon,
   ArrowRight,
@@ -356,6 +357,9 @@ export default function CalendarPage() {
 
       {/* Ad Placement */}
       <AdSlot />
+
+      {/* Execution & Partner Desk */}
+      <PartnerDeskCard />
 
       {/* Prop-Firm Lot Size Calculator */}
       <MacroRiskCalculator />

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { PAIR_BIASES } from "@/lib/newsData";
 import { getAllEvents } from "@/lib/newsStore";
+import { MACRO_GUIDES } from "@/lib/guidesData";
 import { getSiteUrl } from "@/lib/siteUrl";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -19,6 +20,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "hourly",
       priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/calculator`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/guides`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/about`,
@@ -60,5 +73,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  return [...staticRoutes, ...pairRoutes, ...newsRoutes];
+  const guideRoutes: MetadataRoute.Sitemap = MACRO_GUIDES.map((guide) => ({
+    url: `${baseUrl}/guides/${guide.slug}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.8,
+  }));
+
+  return [...staticRoutes, ...pairRoutes, ...guideRoutes, ...newsRoutes];
 }

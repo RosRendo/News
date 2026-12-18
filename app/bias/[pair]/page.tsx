@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { PAIR_BIASES } from "@/lib/newsData";
 import PairBiasDetailClient from "@/components/PairBiasDetailClient";
+import JsonLd from "@/components/JsonLd";
+import { getSiteUrl } from "@/lib/siteUrl";
 
 interface PageProps {
   params: Promise<{ pair: string }>;
@@ -34,6 +36,19 @@ export default async function PairBiasPage({ params }: PageProps) {
   }
 
   const availablePairs = PAIR_BIASES.map((b) => b.pair);
+  const siteUrl = getSiteUrl();
+  const pairJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: `${biasData.pair} Macro Intelligence & Market Driver Report`,
+    description: biasData.catalyst,
+    url: `${siteUrl}/bias/${biasData.pair.toLowerCase()}`,
+  };
 
-  return <PairBiasDetailClient initialBias={biasData} availablePairs={availablePairs} />;
+  return (
+    <>
+      <JsonLd data={pairJsonLd} />
+      <PairBiasDetailClient initialBias={biasData} availablePairs={availablePairs} />
+    </>
+  );
 }

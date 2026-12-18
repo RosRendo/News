@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { saveDynamicDailyEvents, getAllEvents } from "@/lib/newsStore";
 import { EconomicEvent, AssetImpact } from "@/lib/types";
+import { postDailyTelegramBriefing } from "@/lib/telegramBriefing";
 
 // Curated high-resolution editorial financial & macro photography (tested & verified)
 const EDITORIAL_IMAGES = [
@@ -296,6 +297,9 @@ async function handleDailyBriefing(request: Request) {
     // Save to persistent storage
     saveDynamicDailyEvents([newBriefing]);
 
+    // Optionally notify Telegram channel if TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID are configured
+    const telegramResult = await postDailyTelegramBriefing().catch(() => null);
+
     return NextResponse.json({
       success: true,
       message: `Daily briefing for ${formattedDate} generated and published successfully.`,
@@ -307,6 +311,7 @@ async function handleDailyBriefing(request: Request) {
       primaryImpacts: primaryImpacts,
       totalHeadlinesEvaluated: rankedStories.length,
       totalArticlesNow: getAllEvents().length,
+      telegramSent: Boolean(telegramResult?.sent),
     });
   } catch (err) {
     return NextResponse.json(
