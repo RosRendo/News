@@ -3,8 +3,12 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import TickerTape from "@/components/TickerTape";
 import Link from "next/link";
+import { getSiteUrl } from "@/lib/siteUrl";
+
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "MacroPulse | Global Forex & Macroeconomic News Intelligence",
   description:
     "Real-time Forex news, economic calendar deviation analysis, and daily macro bias. Verified financial facts and plain-English market breakdowns.",
@@ -87,6 +91,18 @@ export default function RootLayout({
                 </Link>
                 <Link href="/bias/eurusd" className="hover:text-accent transition-colors py-1">
                   EUR/USD Bias
+                </Link>
+                <Link href="/about" className="hover:text-accent transition-colors py-1">
+                  About
+                </Link>
+                <Link href="/privacy-policy" className="hover:text-accent transition-colors py-1">
+                  Privacy Policy
+                </Link>
+                <Link href="/terms" className="hover:text-accent transition-colors py-1">
+                  Terms
+                </Link>
+                <Link href="/disclaimer" className="hover:text-accent transition-colors py-1">
+                  Disclaimer
                 </Link>
               </nav>
             </div>
