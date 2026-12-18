@@ -25,7 +25,10 @@ export const metadata: Metadata = {
     "google-adsense-account": "ca-pub-4146607505401554",
   },
   verification: {
-    google: "g1ijskH94XB80MMEooiJojbzDw1MvvZhgrUfh7okVOY",
+    google: [
+      "kE1zCb6y7Nk00nO1KnwQxQC0Ne6KrLHhgngyZadNTNI",
+      "g1ijskH94XB80MMEooiJojbzDw1MvvZhgrUfh7okVOY",
+    ],
   },
 };
 
