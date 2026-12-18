@@ -24,6 +24,9 @@ export const metadata: Metadata = {
   other: {
     "google-adsense-account": "ca-pub-4146607505401554",
   },
+  verification: {
+    google: "g1ijskH94XB80MMEooiJojbzDw1MvvZhgrUfh7okVOY",
+  },
 };
 
 export default function RootLayout({
