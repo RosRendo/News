@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Sentiment } from "@/lib/types";
 import BiasMeter from "@/components/BiasMeter";
-import { TrendingUp, TrendingDown, Minus, Activity } from "lucide-react";
+import { Activity } from "lucide-react";
 
 interface DynamicGoldImpactProps {
   bias: Sentiment;
@@ -46,14 +46,13 @@ export default function DynamicGoldImpact({
     }
 
     fetchLiveGold();
-    const interval = setInterval(fetchLiveGold, 45000);
+    const interval = setInterval(fetchLiveGold, 15000);
     return () => {
       isMounted = false;
       clearInterval(interval);
     };
   }, []);
 
-  // Generate dynamic macro transmission explanation for Gold
   const getTransmissionNote = () => {
     if (bias === "BULLISH") {
       if (eventCurrency === "USD") {
@@ -75,15 +74,15 @@ export default function DynamicGoldImpact({
   if (mode === "compact") {
     return (
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-slate-800">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-          <span>Gold Impact:</span>
+        <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-ink">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" aria-hidden="true" />
+          <span>Gold impact:</span>
         </div>
         <BiasMeter bias={bias} confidencePct={confidencePct} />
-        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-mono text-[10px] bg-slate-100 text-slate-700 border border-slate-200">
-          <span className="text-slate-400">Live XAU:</span>
-          <strong className="text-slate-900">{goldQuote.price}</strong>
-          <span className={goldQuote.isUp ? "text-emerald-700 font-bold" : "text-red-700 font-bold"}>
+        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-mono text-xs bg-inset text-ink-secondary border border-rule tabular-nums">
+          <span className="text-ink-muted">Live XAU:</span>
+          <strong className="text-ink">{goldQuote.price}</strong>
+          <span className={goldQuote.isUp ? "text-[#0F766E] font-bold" : "text-[#B91C1C] font-bold"}>
             {goldQuote.change}
           </span>
         </div>
@@ -91,39 +90,38 @@ export default function DynamicGoldImpact({
     );
   }
 
-  // Detailed mode for Hero & Article decoders
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs font-bold text-slate-900">Spot Gold (XAU/USD)</span>
-          <span className="text-[9px] font-mono uppercase font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-            Primary Target
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-ink">Spot Gold (XAU/USD)</span>
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[#FFFBEB] text-[#92400E] border border-amber-200">
+            Primary target
           </span>
         </div>
         <BiasMeter bias={bias} confidencePct={confidencePct} />
       </div>
 
-      {/* Dynamic Live Quote Bar */}
-      <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200 text-xs font-mono">
-        <span className="text-slate-500 text-[11px] flex items-center gap-1">
-          <Activity className="w-3 h-3 text-blue-600" />
-          Live Price:
+      <div className="flex items-center justify-between p-2.5 rounded-lg bg-inset border border-rule text-xs font-mono tabular-nums">
+        <span className="text-ink-secondary flex items-center gap-1.5">
+          <Activity className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+          <span>Live price:</span>
         </span>
         <div className="flex items-center gap-2">
-          <span className="font-bold text-slate-900">{goldQuote.price}</span>
+          <span className="font-bold text-ink">{goldQuote.price}</span>
           <span
-            className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${goldQuote.isUp
-              ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-              : "bg-red-50 text-red-700 border border-red-200"
-              }`}
+            className={`text-xs px-1.5 py-0.5 rounded font-bold border ${
+              goldQuote.isUp
+                ? "bg-[#F0FDFA] text-[#0F766E] border-teal-200"
+                : "bg-[#FEF2F2] text-[#B91C1C] border-red-200"
+            }`}
           >
             {goldQuote.change}
           </span>
         </div>
       </div>
 
-      <p className="text-xs text-slate-600 leading-relaxed font-normal">
+      <p className="text-xs text-ink-secondary leading-relaxed">
         {getTransmissionNote()}
       </p>
     </div>

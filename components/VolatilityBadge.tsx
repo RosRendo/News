@@ -5,26 +5,26 @@ interface VolatilityBadgeProps {
 export default function VolatilityBadge({ level }: VolatilityBadgeProps) {
   if (level === "EXTREME") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-wider uppercase bg-red-50 text-red-700 border border-red-200 shadow-xs">
-        <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" />
-        High Impact
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#FEF2F2] text-[#B91C1C] border border-red-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#B91C1C]" aria-hidden="true" />
+        High impact
       </span>
     );
   }
 
   if (level === "ELEVATED") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-wider uppercase bg-amber-50 text-amber-800 border border-amber-200 shadow-xs">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-        Medium Impact
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#FFFBEB] text-[#92400E] border border-amber-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" aria-hidden="true" />
+        Medium impact
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-wider uppercase bg-slate-100 text-slate-700 border border-slate-200 shadow-xs">
-      <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-      Low Impact
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-inset text-ink-secondary border border-rule">
+      <span className="w-1.5 h-1.5 rounded-full bg-ink-muted" aria-hidden="true" />
+      Low impact
     </span>
   );
 }

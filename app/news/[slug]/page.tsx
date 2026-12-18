@@ -1,23 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAllEvents, getEventBySlug } from "@/lib/newsStore";
+import { getAllEvents, getEventBySlug, cacheRuntimeEvents } from "@/lib/newsStore";
 import { getEventAssetImpacts, getEventChartSymbol } from "@/lib/newsData";
+import { buildLiveDailyBriefing } from "@/lib/liveMarketService";
 import VolatilityBadge from "@/components/VolatilityBadge";
 import BiasMeter from "@/components/BiasMeter";
 import TradingViewMiniChart from "@/components/TradingViewMiniChart";
+import ArticleActions from "@/components/ArticleActions";
+import AdSlot from "@/components/AdSlot";
 import {
   ArrowLeft,
   Clock,
-  ExternalLink,
-  Layers,
-  FileText,
   BarChart3,
   Target,
-  Share2,
-  Bookmark,
   ShieldCheck,
   ChevronRight,
+  AlertTriangle,
 } from "lucide-react";
 
 interface NewsArticlePageProps {
@@ -30,13 +29,25 @@ export async function generateStaticParams() {
   }));
 }
 
+async function resolveEvent(slug: string) {
+  let event = getEventBySlug(slug);
+  if (!event && slug.startsWith("daily-macro-briefing-")) {
+    const live = await buildLiveDailyBriefing().catch(() => null);
+    if (live && live.slug === slug) {
+      cacheRuntimeEvents([live]);
+      event = live;
+    }
+  }
+  return event;
+}
+
 export async function generateMetadata({ params }: NewsArticlePageProps) {
   const { slug } = await params;
-  const event = getEventBySlug(slug);
-  if (!event) return { title: "Article Not Found — MacroPulse Wire" };
+  const event = await resolveEvent(slug);
+  if (!event) return { title: "Article Not Found | MacroPulse Wire" };
 
   return {
-    title: `${event.title} — MacroPulse Wire`,
+    title: `${event.title} | MacroPulse Wire`,
     description: event.summaryWhatHappened,
     openGraph: {
       title: event.title,
@@ -48,181 +59,168 @@ export async function generateMetadata({ params }: NewsArticlePageProps) {
 
 export default async function NewsArticlePage({ params }: NewsArticlePageProps) {
   const { slug } = await params;
-  const event = getEventBySlug(slug);
+  const event = await resolveEvent(slug);
 
   if (!event) {
     notFound();
   }
 
-  // Related stories (excluding current)
   const relatedStories = getAllEvents().filter((e) => e.slug !== slug).slice(0, 3);
+  const isNvda = event.slug.includes("nvda");
+  const isJpy = event.currency === "JPY";
+  const retailLongPct = isNvda ? 34 : isJpy ? 22 : 84;
+  const retailShortPct = 100 - retailLongPct;
 
   return (
     <article className="max-w-4xl mx-auto space-y-10">
-      {/* ── BREADCRUMBS & NAVIGATION ── */}
+      {/* Breadcrumbs & Working Share / Save Controls */}
       <nav aria-label="Breadcrumb" className="flex items-center justify-between gap-4 text-xs">
-        <div className="flex items-center gap-2 text-slate-500">
-          <Link href="/" className="hover:text-slate-900 flex items-center gap-1 font-medium transition-colors">
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Live Wire
+        <div className="flex items-center gap-2 text-ink-secondary min-w-0">
+          <Link
+            href="/"
+            className="hover:text-accent inline-flex items-center gap-1.5 font-medium transition-colors py-1"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Live Wire</span>
           </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-          <span className="text-slate-900 font-semibold">{event.category || "Macro"}</span>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-300 hidden sm:inline" />
-          <span className="text-slate-400 font-mono hidden sm:inline truncate max-w-xs">{event.currency}</span>
+          <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />
+          <span className="text-ink font-semibold truncate">{event.category || "Macro"}</span>
+          <ChevronRight className="w-3.5 h-3.5 text-ink-muted hidden sm:inline shrink-0" aria-hidden="true" />
+          <span className="text-ink-muted font-mono hidden sm:inline">{event.currency}</span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="p-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-colors cursor-pointer"
-            title="Share Article"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            className="p-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-colors cursor-pointer"
-            title="Bookmark Analysis"
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <ArticleActions slug={event.slug} title={event.title} />
       </nav>
 
-      {/* ── ARTICLE HEADER ── */}
+      {/* Editorial Header */}
       <header className="space-y-5">
-        {/* Badges Bar */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="px-3 py-1 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-slate-100 text-slate-800 border border-slate-200">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-inset text-ink-secondary border border-rule">
             {event.category || "Macro Intelligence"}
           </span>
-          <span className="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-slate-900 text-white">
-            {event.currency} • {event.country}
+          <span className="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-ink text-white">
+            {event.currency} / {event.country}
           </span>
           <VolatilityBadge level={event.volatilityRisk} />
         </div>
 
-        {/* Headline */}
-        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-[1.15]">
+        <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-ink tracking-tight leading-[1.12]">
           {event.title}
         </h1>
 
-        {/* Lead Summary Subtitle */}
-        <p className="text-base sm:text-lg text-slate-600 font-medium leading-relaxed">
+        <p className="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-[68ch]">
           {event.summaryWhatHappened}
         </p>
 
-        {/* Metadata & Author Line */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-b border-slate-200 py-3.5 text-xs">
+        {/* Byline & Source Attribution */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-y border-rule py-3.5 text-xs">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-slate-900 text-blue-400 flex items-center justify-center font-bold text-xs uppercase font-mono shadow-xs">
+            <div
+              aria-hidden="true"
+              className="w-9 h-9 rounded-lg bg-ink text-white flex items-center justify-center font-mono font-bold text-xs"
+            >
               MP
             </div>
             <div>
-              <div className="font-bold text-slate-900">{event.author || "Global Macro Desk"}</div>
-              <div className="text-slate-500 flex items-center gap-1.5 font-mono text-[11px]">
-                <Clock className="w-3 h-3 text-slate-400" />
+              <div className="font-semibold text-ink">{event.author || "Global Macro Desk"}</div>
+              <div className="text-ink-muted flex items-center gap-1.5 font-mono tabular-nums">
+                <Clock className="w-3 h-3" aria-hidden="true" />
                 <span>{event.time}</span>
-                <span>•</span>
+                <span aria-hidden="true">/</span>
                 <span>{event.readTime || "3 min read"}</span>
               </div>
             </div>
           </div>
 
           {event.sourceAttribution && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 font-mono text-[11px]">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-inset border border-rule text-ink-secondary font-mono">
+              <ShieldCheck className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
               <span>{event.sourceAttribution}</span>
             </div>
           )}
         </div>
       </header>
 
-      {/* ── FEATURED IMAGE ── */}
-      <figure className="relative h-72 sm:h-[420px] w-full rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
+      {/* Hero Photo */}
+      <figure className="relative h-72 sm:h-[420px] w-full rounded-xl overflow-hidden border border-rule bg-ink">
         <Image
-          src={event.imageUrl || "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=1400&q=80"}
+          src={
+            event.imageUrl ||
+            "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=1400&q=80"
+          }
           alt={event.title}
           fill
           priority
           className="object-cover"
           sizes="(max-width: 896px) 100vw, 896px"
         />
-        <figcaption className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/80 via-slate-950/40 to-transparent p-4 text-xs text-slate-200 flex items-center justify-between">
-          <span>Global macroeconomic catalyst & market sentiment verification</span>
-          <span className="font-mono text-[10px] text-slate-300">MacroPulse Editorial</span>
+        <figcaption className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#14171F] via-[#14171F]/70 to-transparent p-4 text-xs text-slate-200 flex items-center justify-between gap-4">
+          <span>Macroeconomic catalyst and institutional flow analysis</span>
+          <span className="font-mono text-slate-300 shrink-0">MacroPulse Desk</span>
         </figcaption>
       </figure>
 
-      {/* ── HARD NUMBERS DATA CARD ── */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono flex items-center gap-1.5">
-            <BarChart3 className="w-4 h-4 text-blue-600" />
-            Official Release Comparison Matrix
-          </span>
-          <span className="text-xs font-mono text-slate-500 font-semibold">{event.currency} Denominated</span>
+      {/* Official Release Matrix */}
+      <section aria-labelledby="release-matrix-heading" className="rounded-xl border border-rule bg-surface overflow-hidden">
+        <div className="px-5 py-3 bg-inset border-b border-rule flex items-center justify-between">
+          <h2 id="release-matrix-heading" className="text-xs font-bold text-ink flex items-center gap-1.5">
+            <BarChart3 className="w-4 h-4 text-accent" aria-hidden="true" />
+            <span>Official release comparison matrix</span>
+          </h2>
+          <span className="text-xs font-mono text-ink-muted">{event.currency} denominated</span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center font-mono">
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-sans font-semibold">Consensus Forecast</span>
-            <span className="text-lg font-bold text-slate-800">{event.forecast}</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-rule text-center font-mono tabular-nums">
+          <div className="p-4">
+            <span className="font-sans text-xs text-ink-muted block">Consensus forecast</span>
+            <span className="text-lg font-bold text-ink mt-1 block">{event.forecast}</span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-sans font-semibold">Actual Result</span>
-            <span className={`text-lg font-black ${event.actual ? "text-red-600" : "text-slate-400"}`}>
+          <div className="p-4">
+            <span className="font-sans text-xs text-ink-muted block">Actual result</span>
+            <span
+              className={`text-lg font-bold mt-1 block ${
+                event.actual ? "text-[#B91C1C]" : "text-ink-muted"
+              }`}
+            >
               {event.actual || "Pending"}
             </span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-sans font-semibold">Previous Release</span>
-            <span className="text-lg font-bold text-slate-600">{event.previous}</span>
+          <div className="p-4">
+            <span className="font-sans text-xs text-ink-muted block">Previous release</span>
+            <span className="text-lg font-bold text-ink-secondary mt-1 block">{event.previous}</span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
-            <span className="text-[10px] text-amber-800 uppercase tracking-wider block font-sans font-semibold">Surprise Deviation</span>
-            <span className="text-lg font-bold text-amber-700">
-              {event.surpriseDeviation !== undefined ? `${event.surpriseDeviation > 0 ? "+" : ""}${event.surpriseDeviation}%` : "In-Line"}
+          <div className="p-4 bg-[#FFFBEB]">
+            <span className="font-sans text-xs text-[#92400E] font-medium block">Surprise deviation</span>
+            <span className="text-lg font-bold text-[#92400E] mt-1 block">
+              {event.surpriseDeviation !== undefined
+                ? `${event.surpriseDeviation > 0 ? "+" : ""}${event.surpriseDeviation}%`
+                : "In-line"}
             </span>
           </div>
         </div>
       </section>
 
-      {/* ── 3-PART PLAIN ENGLISH DECODER ── */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-            <FileText className="w-4 h-4 text-blue-600" />
-            1. What Happened
-          </div>
-          <p className="text-xs text-slate-700 leading-relaxed font-medium">
-            {event.summaryWhatHappened}
-          </p>
+      {/* 3-Part Macro Decoder */}
+      <section className="rounded-xl border border-rule bg-surface p-6 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0 md:divide-x md:divide-rule">
+        <div className="md:pr-6 space-y-1.5">
+          <h2 className="text-xs font-bold text-ink">1. What happened</h2>
+          <p className="text-sm text-ink-secondary leading-relaxed">{event.summaryWhatHappened}</p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-            <BarChart3 className="w-4 h-4 text-amber-600" />
-            2. Macro Driver
-          </div>
-          <p className="text-xs text-slate-700 leading-relaxed font-medium">
-            {event.whyMarketMoved}
-          </p>
+        <div className="md:px-6 space-y-1.5">
+          <h2 className="text-xs font-bold text-ink">2. Macro transmission</h2>
+          <p className="text-sm text-ink-secondary leading-relaxed">{event.whyMarketMoved}</p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-            <Layers className="w-4 h-4 text-emerald-600" />
-            3. Asset Bias
-          </div>
-          <div className="space-y-1.5 text-xs">
+        <div className="md:pl-6 space-y-2">
+          <h2 className="text-xs font-bold text-ink">3. Asset bias</h2>
+          <div className="space-y-2">
             {getEventAssetImpacts(event).map((imp, idx) => (
-              <div key={idx} className="flex items-center justify-between">
-                <span className="text-slate-600 font-semibold">{imp.asset}</span>
+              <div key={idx} className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-ink-secondary font-medium">{imp.asset}</span>
                 <BiasMeter bias={imp.bias} confidencePct={imp.confidencePct || 80} />
               </div>
             ))}
@@ -230,143 +228,129 @@ export default async function NewsArticlePage({ params }: NewsArticlePageProps) 
         </div>
       </section>
 
-      {/* ── EDITORIAL ARTICLE BODY ── */}
-      <section className="prose prose-slate max-w-none space-y-5 text-slate-800 text-sm sm:text-base leading-relaxed">
+      {/* Editorial Body */}
+      <section className="space-y-5 text-ink text-base leading-relaxed max-w-[68ch]">
         {event.fullArticle && event.fullArticle.length > 0 ? (
           event.fullArticle.map((para, idx) => (
-            <p key={idx} className="font-normal leading-relaxed text-slate-700">
+            <p key={idx} className="text-ink-secondary leading-[1.75]">
               {para}
             </p>
           ))
         ) : (
-          <p className="text-slate-700 font-medium">
+          <p className="text-ink-secondary leading-[1.75]">
             {event.summaryWhatHappened} {event.whyMarketMoved}
           </p>
         )}
       </section>
 
-      {/* ── CROWD SENTIMENT & TRAP RADAR STRIP ── */}
-      <section className="p-5 rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-400">
-              Crowd Positioning vs. Smart Money Flow
-            </span>
-          </div>
-          <span className="text-[11px] font-mono text-slate-400">
-            Liquidity Trap Detector • Live Interbank Order Flow
+      {/* Crowd Positioning vs Smart Money Strip */}
+      <section
+        aria-labelledby="crowd-flow-heading"
+        className="p-6 rounded-xl bg-ink text-white border border-ink space-y-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/15 pb-3">
+          <h2 id="crowd-flow-heading" className="text-xs font-mono font-semibold text-amber-300">
+            Crowd positioning vs. smart money flow
+          </h2>
+          <span className="text-xs font-mono text-slate-300">
+            Liquidity trap detector
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-          {/* Sentiment Ratio Bar */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono font-bold">
-              <span className="text-emerald-400">
-                Retail Long: {event.slug.includes("nvda") ? "34%" : event.currency === "JPY" ? "22%" : "84%"}
-              </span>
-              <span className="text-red-400">
-                Retail Short: {event.slug.includes("nvda") ? "66%" : event.currency === "JPY" ? "78%" : "16%"}
-              </span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-mono font-bold tabular-nums">
+              <span className="text-teal-300">Retail Long: {retailLongPct}%</span>
+              <span className="text-red-300">Retail Short: {retailShortPct}%</span>
             </div>
-            <div className="h-2.5 w-full rounded-full bg-slate-800 overflow-hidden flex border border-slate-700">
-              <div
-                style={{ width: event.slug.includes("nvda") ? "34%" : event.currency === "JPY" ? "22%" : "84%" }}
-                className="h-full bg-emerald-500 rounded-l-full"
-              />
-              <div
-                style={{ width: event.slug.includes("nvda") ? "66%" : event.currency === "JPY" ? "78%" : "16%" }}
-                className="h-full bg-red-500 rounded-r-full"
-              />
+            <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden flex border border-white/15">
+              <div style={{ width: `${retailLongPct}%` }} className="h-full bg-teal-400" />
+              <div style={{ width: `${retailShortPct}%` }} className="h-full bg-red-400" />
             </div>
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
-              <span>Retail Crowd Bias</span>
+            <div className="flex items-center justify-between text-xs font-mono text-slate-300">
+              <span>Crowd skew</span>
               <span className="text-amber-300 font-semibold">
-                {event.slug.includes("nvda") ? "Trapped Short" : "Crowded Long"}
+                {isNvda ? "Trapped short" : "Crowded long"}
               </span>
             </div>
           </div>
 
-          {/* Actionable Contrarian Intelligence */}
-          <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1">
-            <div className="text-[10px] uppercase font-mono font-bold text-amber-400 flex items-center gap-1">
-              <span>⚠️ Contrarian Alert:</span>
-              <span className="text-white">
-                {event.slug.includes("nvda")
-                  ? "Short Squeeze Trap"
-                  : event.currency === "JPY"
-                  ? "Intervention Trap"
-                  : "Bull Trap Risk"}
+          <div className="p-4 rounded-lg bg-white/5 border border-white/15 space-y-1.5">
+            <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                Contrarian alert:{" "}
+                {isNvda ? "Short squeeze trap" : isJpy ? "Intervention trap" : "Bull trap risk"}
               </span>
             </div>
-            <p className="text-[11px] text-slate-300 leading-relaxed font-sans font-medium">
-              {event.slug.includes("nvda")
-                ? "Retail bears caught shorting the resignation face forced margin liquidation as institutional funds bid above $140."
-                : event.currency === "JPY"
-                ? "Retail continually front-runs central bank intervention while sovereign rate carry trade pushes dollar bids."
-                : "Extreme retail long exposure (&gt;80%) exposes stops to institutional sweeps before true continuation occurs."}
+            <p className="text-xs text-slate-200 leading-relaxed">
+              {isNvda
+                ? "Retail bears caught shorting the initial announcement face forced margin liquidation as institutional desks bid above $140."
+                : isJpy
+                ? "Retail continually front-runs central bank intervention while sovereign yield carry trade supports dollar bids."
+                : "Extreme retail long exposure (>80%) leaves stop-losses vulnerable to institutional liquidity sweeps before continuation."}
             </p>
           </div>
         </div>
       </section>
 
-      {/* ── LIVE REAL-TIME MARKET CHART ── */}
-      <section className="space-y-3 pt-4 border-t border-slate-200">
+      {/* Live Chart */}
+      <section className="space-y-3 pt-4 border-t border-rule">
         <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <BarChart3 className="w-4 h-4 text-blue-600" />
-              Live Real-Time Market Reaction
-            </h3>
-            <p className="text-xs text-slate-500">Live institutional quotes from global exchanges.</p>
+          <div>
+            <h2 className="font-serif text-xl font-semibold text-ink">
+              Live Market Reaction
+            </h2>
+            <p className="text-xs text-ink-muted">Real-time chart feed for the primary affected asset</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live Feed
+          <span className="text-xs font-mono font-medium text-[#0F766E] bg-[#F0FDFA] px-2.5 py-1 rounded border border-teal-200">
+            Live feed
           </span>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xs overflow-hidden">
-          <TradingViewMiniChart symbol={getEventChartSymbol(event)} height={260} />
-        </div>
+        <TradingViewMiniChart symbol={getEventChartSymbol(event)} height={260} />
       </section>
 
-      {/* ── KEY PIVOT LEVELS MATRIX ── */}
+      {/* Institutional Price Pivot Scenarios */}
       {event.keyLevels && event.keyLevels.length > 0 && (
-        <section className="space-y-4 pt-4 border-t border-slate-200">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <Target className="w-4 h-4 text-blue-600" />
-              Institutional Price Pivot Scenarios
-            </h3>
-            <p className="text-xs text-slate-500">
-              Key inflection levels where liquidity sweeps and trend continuations are most probable.
+        <section className="space-y-4 pt-4 border-t border-rule">
+          <div>
+            <h2 className="font-serif text-xl font-semibold text-ink flex items-center gap-2">
+              <Target className="w-4 h-4 text-accent" aria-hidden="true" />
+              <span>Institutional Price Pivot Scenarios</span>
+            </h2>
+            <p className="text-xs text-ink-secondary mt-1">
+              Key inflection zones where liquidity sweeps and trend continuations are most probable.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {event.keyLevels.map((lvl, idx) => (
-              <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 space-y-2 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900 text-sm">{lvl.pair}</span>
-                  <BiasMeter bias={lvl.bias} />
+              <div key={idx} className="p-4 rounded-xl bg-surface border border-rule space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-ink text-sm">{lvl.pair}</span>
+                  <BiasMeter bias={lvl.bias} confidencePct={0} />
                 </div>
-                <div className="text-xs text-slate-900 font-mono font-bold">Key Pivot Level: {lvl.keyPivot}</div>
-                <p className="text-xs text-slate-600 leading-snug">{lvl.tradeScenario}</p>
+                <div className="text-xs text-ink font-mono font-semibold tabular-nums">
+                  Pivot level: {lvl.keyPivot}
+                </div>
+                <p className="text-xs text-ink-secondary leading-relaxed">{lvl.tradeScenario}</p>
               </div>
             ))}
           </div>
         </section>
       )}
 
-      {/* ── RELATED MACRO BRIEFINGS (CLICKABLE CARDS) ── */}
-      <section className="space-y-4 pt-6 border-t border-slate-200">
+      {/* Monetization / Prop-Firm Risk Guard CTA */}
+      <AdSlot />
+
+      {/* Related Briefings */}
+      <section className="space-y-4 pt-6 border-t border-rule">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">
+          <h2 className="font-serif text-2xl font-semibold text-ink tracking-tight">
             Related Macro Briefings
-          </h3>
-          <Link href="/" className="text-xs text-slate-900 hover:text-blue-600 font-bold hover:underline transition-colors">
-            View Live Wire →
+          </h2>
+          <Link href="/" className="text-xs text-accent hover:text-accent-hover font-semibold transition-colors">
+            View all dispatches
           </Link>
         </div>
 
@@ -375,18 +359,21 @@ export default async function NewsArticlePage({ params }: NewsArticlePageProps) 
             <Link
               key={story.id}
               href={`/news/${story.slug}`}
-              className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden flex flex-col justify-between hover:border-slate-400 hover:shadow-md transition-all group block cursor-pointer"
+              className="rounded-xl border border-rule bg-surface overflow-hidden flex flex-col justify-between hover:border-ink-muted transition-colors group"
             >
-              <div className="relative h-36 w-full overflow-hidden bg-slate-100">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-ink">
                 <Image
-                  src={story.imageUrl || "https://images.unsplash.com/photo-1610375461246-83df859d849d?auto=format&fit=crop&w=600&q=80"}
+                  src={
+                    story.imageUrl ||
+                    "https://images.unsplash.com/photo-1610375461246-83df859d849d?auto=format&fit=crop&w=600&q=80"
+                  }
                   alt={story.title}
                   fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  className="object-cover opacity-90 group-hover:opacity-95 transition-opacity duration-300"
                   sizes="(max-width: 768px) 100vw, 33vw"
                 />
-                <div className="absolute top-2 left-2">
-                  <span className="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider bg-white/95 text-slate-800 shadow-xs">
+                <div className="absolute top-2.5 left-2.5">
+                  <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-surface text-ink border border-rule">
                     {story.category || "Macro"}
                   </span>
                 </div>
@@ -394,14 +381,14 @@ export default async function NewsArticlePage({ params }: NewsArticlePageProps) 
 
               <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
                 <div>
-                  <div className="text-[10px] text-slate-400 font-mono">{story.time}</div>
-                  <h4 className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2 mt-1">
+                  <div className="text-xs text-ink-muted font-mono tabular-nums">{story.time}</div>
+                  <h3 className="font-serif text-base font-semibold text-ink group-hover:text-accent transition-colors line-clamp-2 mt-1 leading-snug">
                     {story.title}
-                  </h4>
+                  </h3>
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-slate-900 group-hover:text-blue-600 font-bold">Read Story →</span>
-                  <span className="text-slate-400">{story.readTime}</span>
+                <div className="pt-2.5 border-t border-rule flex items-center justify-between text-xs font-mono">
+                  <span className="font-sans text-accent font-semibold">Read report</span>
+                  <span className="text-ink-muted">{story.readTime}</span>
                 </div>
               </div>
             </Link>

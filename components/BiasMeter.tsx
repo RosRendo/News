@@ -9,25 +9,26 @@ interface BiasMeterProps {
 export default function BiasMeter({ bias, confidencePct = 75 }: BiasMeterProps) {
   const isBull = bias === "BULLISH";
   const isBear = bias === "BEARISH";
+  const label = isBull ? "Bullish" : isBear ? "Bearish" : "Neutral";
 
   return (
-    <div className="flex items-center gap-2">
-      <div
-        className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider ${
+    <div className="inline-flex items-center gap-2">
+      <span
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
           isBull
-            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+            ? "bg-[#F0FDFA] text-[#0F766E] border-teal-200"
             : isBear
-            ? "bg-red-50 text-red-700 border border-red-200"
-            : "bg-slate-100 text-slate-700 border border-slate-200"
+            ? "bg-[#FEF2F2] text-[#B91C1C] border-red-200"
+            : "bg-inset text-ink-secondary border-rule"
         }`}
       >
-        {isBull && <TrendingUp className="w-3 h-3 text-emerald-600" />}
-        {isBear && <TrendingDown className="w-3 h-3 text-red-600" />}
-        {!isBull && !isBear && <Minus className="w-3 h-3 text-slate-400" />}
-        {bias}
-      </div>
+        {isBull && <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />}
+        {isBear && <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />}
+        {!isBull && !isBear && <Minus className="w-3.5 h-3.5" aria-hidden="true" />}
+        <span>{label}</span>
+      </span>
       {confidencePct > 0 && (
-        <span className="text-[11px] text-slate-400 font-mono">
+        <span className="text-xs text-ink-muted font-mono tabular-nums">
           {confidencePct}%
         </span>
       )}

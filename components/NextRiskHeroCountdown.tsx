@@ -3,14 +3,13 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { EconomicEvent } from "@/lib/types";
-import { AlertCircle, ArrowRight, ShieldAlert, Timer } from "lucide-react";
+import { ArrowRight, ShieldAlert, Timer } from "lucide-react";
 
 interface NextRiskHeroCountdownProps {
   events: EconomicEvent[];
 }
 
 export default function NextRiskHeroCountdown({ events }: NextRiskHeroCountdownProps) {
-  // Find the first upcoming event (where actual === null and impact === HIGH)
   const nextEvent =
     events.find((e) => e.actual === null && e.impact === "HIGH") ||
     events.find((e) => e.actual === null) ||
@@ -70,90 +69,89 @@ export default function NextRiskHeroCountdown({ events }: NextRiskHeroCountdownP
   if (!nextEvent) return null;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 p-6 sm:p-8 text-white border border-slate-800 shadow-xl">
-      {/* Background glow effects */}
-      <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-indigo-600/10 blur-3xl pointer-events-none" />
-
-      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-        {/* Left Column: Event Metadata */}
+    <section
+      aria-label="Next high-impact catalyst countdown"
+      className="rounded-xl bg-ink text-white border border-ink p-6 sm:p-8"
+    >
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
         <div className="space-y-3 max-w-xl">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-red-500/20 text-red-400 border border-red-500/30">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-              Next Volatility Catalyst
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-semibold bg-[#B91C1C] text-white">
+              Next high-impact catalyst
             </span>
-            <span className="text-xs font-mono text-slate-400">
-              {nextEvent.country} • {nextEvent.currency} • {nextEvent.time}
+            <span className="font-mono text-slate-300 tabular-nums">
+              {nextEvent.country} / {nextEvent.currency} / {nextEvent.time}
             </span>
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-snug">
+          <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-white leading-snug">
             {nextEvent.title}
           </h2>
 
-          <p className="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">
+          <p className="text-sm text-slate-300 line-clamp-2 leading-relaxed">
             {nextEvent.summaryWhatHappened}
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-mono">
-            <div className="flex items-center gap-1.5 text-slate-300">
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
-              <span>Frc: <strong className="text-white">{nextEvent.forecast}</strong></span>
-              <span className="text-slate-600">|</span>
-              <span>Prv: <strong className="text-slate-400">{nextEvent.previous}</strong></span>
-            </div>
-            <div className="flex items-center gap-1.5 text-blue-400">
-              <span>Risk: <strong>{nextEvent.volatilityRisk}</strong></span>
-            </div>
+          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-mono tabular-nums text-slate-300">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldAlert className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+              Forecast: <strong className="text-white">{nextEvent.forecast}</strong>
+            </span>
+            <span className="text-slate-500" aria-hidden="true">|</span>
+            <span>
+              Previous: <strong className="text-slate-200">{nextEvent.previous}</strong>
+            </span>
+            <span className="text-slate-500" aria-hidden="true">|</span>
+            <span className="text-blue-300">
+              Risk: <strong>{nextEvent.volatilityRisk}</strong>
+            </span>
           </div>
         </div>
 
-        {/* Right Column: High-Tech T-Minus Digital Blocks */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-6 shrink-0">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
-              <Timer className="w-3.5 h-3.5 text-blue-400" />
-              Interbank T-Minus Countdown
+        <div className="flex flex-col sm:flex-row sm:items-end gap-5 shrink-0">
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-mono text-slate-300">
+              <Timer className="w-3.5 h-3.5 text-blue-400" aria-hidden="true" />
+              <span>Release T-minus</span>
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
-              <div className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl bg-slate-900/90 border border-slate-700/60 min-w-[56px] sm:min-w-[64px]">
-                <span className="text-xl sm:text-2xl font-black font-mono text-white">
-                  {String(timeLeft.days).padStart(2, "0")}
-                </span>
-                <span className="text-[9px] uppercase font-mono tracking-wider text-slate-400">Days</span>
-              </div>
-              <div className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl bg-slate-900/90 border border-slate-700/60 min-w-[56px] sm:min-w-[64px]">
-                <span className="text-xl sm:text-2xl font-black font-mono text-white">
-                  {String(timeLeft.hours).padStart(2, "0")}
-                </span>
-                <span className="text-[9px] uppercase font-mono tracking-wider text-slate-400">Hours</span>
-              </div>
-              <div className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl bg-slate-900/90 border border-slate-700/60 min-w-[56px] sm:min-w-[64px]">
-                <span className="text-xl sm:text-2xl font-black font-mono text-white">
-                  {String(timeLeft.minutes).padStart(2, "0")}
-                </span>
-                <span className="text-[9px] uppercase font-mono tracking-wider text-slate-400">Mins</span>
-              </div>
-              <div className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl bg-blue-950/80 border border-blue-500/40 min-w-[56px] sm:min-w-[64px]">
-                <span className="text-xl sm:text-2xl font-black font-mono text-blue-400 animate-pulse">
-                  {String(timeLeft.seconds).padStart(2, "0")}
-                </span>
-                <span className="text-[9px] uppercase font-mono tracking-wider text-blue-300">Secs</span>
-              </div>
+            <div className="grid grid-cols-4 gap-2 font-mono tabular-nums">
+              {[
+                { label: "Days", value: timeLeft.days, highlight: false },
+                { label: "Hours", value: timeLeft.hours, highlight: false },
+                { label: "Mins", value: timeLeft.minutes, highlight: false },
+                { label: "Secs", value: timeLeft.seconds, highlight: true },
+              ].map((unit) => (
+                <div
+                  key={unit.label}
+                  className={`flex flex-col items-center justify-center px-3 py-2.5 rounded-lg border min-w-[58px] ${
+                    unit.highlight
+                      ? "bg-[#1D4ED8]/25 border-blue-400/50"
+                      : "bg-white/5 border-white/15"
+                  }`}
+                >
+                  <span
+                    className={`text-xl sm:text-2xl font-bold ${
+                      unit.highlight ? "text-blue-300" : "text-white"
+                    }`}
+                  >
+                    {String(unit.value).padStart(2, "0")}
+                  </span>
+                  <span className="text-[11px] text-slate-300 mt-0.5">{unit.label}</span>
+                </div>
+              ))}
             </div>
           </div>
 
           <Link
             href={`/news/${nextEvent.slug}`}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs uppercase tracking-wider transition-all hover:shadow-lg hover:shadow-blue-600/30 group shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] rounded-lg bg-accent hover:bg-accent-hover text-white font-semibold text-xs transition-colors shrink-0"
           >
-            <span>Trade Strategy</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <span>View trade plan</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

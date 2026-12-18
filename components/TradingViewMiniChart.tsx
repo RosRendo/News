@@ -9,31 +9,38 @@ interface TradingViewMiniChartProps {
 
 const SYMBOL_MAP: Record<string, string> = {
   XAUUSD: "OANDA:XAUUSD",
+  XAGUSD: "OANDA:XAGUSD",
+  WTI: "TVC:USOIL",
   EURUSD: "FX:EURUSD",
   GBPUSD: "FX:GBPUSD",
   USDJPY: "FX:USDJPY",
   AUDUSD: "FX:AUDUSD",
+  NZDUSD: "FX:NZDUSD",
   USDCAD: "FX:USDCAD",
   USDCHF: "FX:USDCHF",
+  GBPJPY: "FX:GBPJPY",
+  EURJPY: "FX:EURJPY",
   US100: "CAPITALCOM:US100",
   US500: "CAPITALCOM:US500",
   NVDA: "NASDAQ:NVDA",
   DXY: "CAPITALCOM:DXY",
   BTCUSD: "BINANCE:BTCUSDT",
+  ETHUSD: "BINANCE:ETHUSDT",
 };
 
-function TradingViewMiniChart({ symbol = "XAUUSD", height = 220 }: TradingViewMiniChartProps) {
+function TradingViewMiniChart({ symbol = "XAUUSD", height = 240 }: TradingViewMiniChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const tvSymbol = SYMBOL_MAP[symbol.toUpperCase()] || `FX:${symbol.toUpperCase()}`;
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    const el = containerRef.current;
+    if (!el) return;
 
-    containerRef.current.innerHTML = "";
+    el.innerHTML = "";
 
     const widgetWrapper = document.createElement("div");
     widgetWrapper.className = "tradingview-widget-container__widget";
-    containerRef.current.appendChild(widgetWrapper);
+    el.appendChild(widgetWrapper);
 
     const script = document.createElement("script");
     script.src = "https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js";
@@ -53,17 +60,18 @@ function TradingViewMiniChart({ symbol = "XAUUSD", height = 220 }: TradingViewMi
       noTimeScale: false,
     });
 
-    containerRef.current.appendChild(script);
+    el.appendChild(script);
 
     return () => {
-      if (containerRef.current) {
-        containerRef.current.innerHTML = "";
-      }
+      el.innerHTML = "";
     };
   }, [tvSymbol, height]);
 
   return (
-    <div className="w-full overflow-hidden rounded-xl bg-slate-50 border border-slate-200 p-2 shadow-xs">
+    <div
+      style={{ minHeight: `${height + 16}px` }}
+      className="w-full overflow-hidden rounded-xl bg-surface border border-rule p-2"
+    >
       <div className="tradingview-widget-container" ref={containerRef} />
     </div>
   );

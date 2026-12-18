@@ -18,18 +18,29 @@ export function computeDynamicPairBias(item: PairBias, liveQuote?: LiveQuotePayl
   const pair = item.pair.toUpperCase();
 
   const decimals =
-    pair === "XAUUSD" || pair === "USDJPY" || pair === "GBPJPY"
-      ? 2
-      : pair.includes("US100") || pair.includes("NVDA")
+    pair === "XAUUSD" ||
+    pair === "XAGUSD" ||
+    pair === "WTI" ||
+    pair === "USDJPY" ||
+    pair === "GBPJPY" ||
+    pair === "EURJPY" ||
+    pair === "BTCUSD" ||
+    pair === "ETHUSD" ||
+    pair.includes("US100") ||
+    pair.includes("US500") ||
+    pair.includes("NVDA")
       ? 2
       : 4;
 
   // Compute realistic ATR-based volatility buffer
   let rangeBuffer = rawPrice * 0.008;
   if (pair === "XAUUSD") rangeBuffer = Math.max(18, rawPrice * 0.007);
-  else if (pair === "USDJPY" || pair === "GBPJPY") rangeBuffer = Math.max(0.75, rawPrice * 0.005);
-  else if (pair === "EURUSD" || pair === "GBPUSD" || pair === "AUDUSD") rangeBuffer = Math.max(0.0035, rawPrice * 0.004);
-  else if (pair.includes("US100")) rangeBuffer = Math.max(120, rawPrice * 0.008);
+  else if (pair === "XAGUSD") rangeBuffer = Math.max(0.45, rawPrice * 0.015);
+  else if (pair === "WTI") rangeBuffer = Math.max(1.1, rawPrice * 0.015);
+  else if (pair === "USDJPY" || pair === "GBPJPY" || pair === "EURJPY") rangeBuffer = Math.max(0.75, rawPrice * 0.005);
+  else if (pair === "EURUSD" || pair === "GBPUSD" || pair === "AUDUSD" || pair === "NZDUSD" || pair === "USDCAD" || pair === "USDCHF") rangeBuffer = Math.max(0.0035, rawPrice * 0.004);
+  else if (pair.includes("US100") || pair.includes("US500")) rangeBuffer = Math.max(35, rawPrice * 0.008);
+  else if (pair === "BTCUSD" || pair === "ETHUSD") rangeBuffer = rawPrice * 0.022;
 
   // Pivot sits near previous open/anchor
   const pivot = isUp

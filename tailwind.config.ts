@@ -8,12 +8,38 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: [
+          "Plus Jakarta Sans",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
+          "Roboto",
+          "sans-serif",
+        ],
+        serif: ["Newsreader", "Georgia", "Cambria", "Times New Roman", "serif"],
+        mono: [
+          "JetBrains Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Consolas",
+          "monospace",
+        ],
+      },
       colors: {
-        background: "#09090b",
-        foreground: "#f4f4f5",
-        brand: {
-          500: "#20e0b2",
-          600: "#13b890",
+        paper: "#FAF8F5",
+        surface: "#FFFFFF",
+        inset: "#F3F0EA",
+        rule: "#E2DED6",
+        ink: {
+          DEFAULT: "#14171F",
+          secondary: "#434956",
+          muted: "#525965",
+        },
+        accent: {
+          DEFAULT: "#1D4ED8",
+          hover: "#1E40AF",
         },
       },
     },

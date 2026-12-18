@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps) {
   const { pair } = await params;
   const uppercasePair = pair.toUpperCase();
   return {
-    title: `${uppercasePair} Macro Intelligence & Market Driver Report — MacroPulse Wire`,
+    title: `${uppercasePair} Macro Intelligence & Market Driver Report | MacroPulse Wire`,
     description: `Real-time macroeconomic drivers, key pivot levels, and session flow for ${uppercasePair}. Sourced from official central bank data.`,
   };
 }
@@ -33,5 +33,7 @@ export default async function PairBiasPage({ params }: PageProps) {
     notFound();
   }
 
-  return <PairBiasDetailClient initialBias={biasData} />;
+  const availablePairs = PAIR_BIASES.map((b) => b.pair);
+
+  return <PairBiasDetailClient initialBias={biasData} availablePairs={availablePairs} />;
 }

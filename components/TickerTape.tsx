@@ -6,14 +6,14 @@ function TickerTape() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    const el = containerRef.current;
+    if (!el) return;
 
-    // Reset container to avoid duplicate widgets in React Strict Mode / HMR
-    containerRef.current.innerHTML = "";
+    el.innerHTML = "";
 
     const widgetWrapper = document.createElement("div");
     widgetWrapper.className = "tradingview-widget-container__widget";
-    containerRef.current.appendChild(widgetWrapper);
+    el.appendChild(widgetWrapper);
 
     const script = document.createElement("script");
     script.src = "https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js";
@@ -37,17 +37,18 @@ function TickerTape() {
       locale: "en",
     });
 
-    containerRef.current.appendChild(script);
+    el.appendChild(script);
 
     return () => {
-      if (containerRef.current) {
-        containerRef.current.innerHTML = "";
-      }
+      el.innerHTML = "";
     };
   }, []);
 
   return (
-    <div className="w-full bg-white border-b border-slate-200 overflow-hidden py-1 min-h-[46px]">
+    <div
+      aria-label="Live market ticker"
+      className="w-full bg-surface border-b border-rule overflow-hidden py-0.5 min-h-[46px]"
+    >
       <div className="tradingview-widget-container" ref={containerRef} />
     </div>
   );

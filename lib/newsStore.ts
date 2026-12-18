@@ -6,6 +6,9 @@ import { SAMPLE_EVENTS, PAIR_BIASES } from "./newsData";
 const DATA_DIR = path.join(process.cwd(), "data");
 const SEED_DAILY_NEWS_FILE = path.join(DATA_DIR, "daily-news.json");
 
+// In-memory store ensures live briefings generated during runtime persist across requests in the same server instance
+let memoryDynamicEvents: EconomicEvent[] = [];
+
 function getRuntimeStoragePath(): string {
   if (process.env.VERCEL || process.env.NODE_ENV === "production") {
     return path.join("/tmp", "daily-news.json");
@@ -14,37 +17,64 @@ function getRuntimeStoragePath(): string {
 }
 
 export function getDynamicDailyEvents(): EconomicEvent[] {
+  const seen = new Set<string>();
+  const merged: EconomicEvent[] = [];
+
+  for (const evt of memoryDynamicEvents) {
+    if (!seen.has(evt.slug)) {
+      seen.add(evt.slug);
+      merged.push(evt);
+    }
+  }
+
   try {
     const runtimePath = getRuntimeStoragePath();
-    // 1. Check runtime writable path first (e.g. /tmp if cron has run)
     if (fs.existsSync(runtimePath)) {
       const raw = fs.readFileSync(runtimePath, "utf8");
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+      if (Array.isArray(parsed)) {
+        for (const evt of parsed) {
+          if (evt?.slug && !seen.has(evt.slug)) {
+            seen.add(evt.slug);
+            merged.push(evt);
+          }
+        }
       }
     }
 
-    // 2. Fall back to bundled committed seed file
     if (fs.existsSync(SEED_DAILY_NEWS_FILE)) {
       const raw = fs.readFileSync(SEED_DAILY_NEWS_FILE, "utf8");
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed;
+        for (const evt of parsed) {
+          if (evt?.slug && !seen.has(evt.slug)) {
+            seen.add(evt.slug);
+            merged.push(evt);
+          }
+        }
       }
     }
-    return [];
   } catch {
-    return [];
+    // Return whatever was collected
   }
+
+  return merged;
+}
+
+export function cacheRuntimeEvents(newEvents: EconomicEvent[]): void {
+  const newSlugs = new Set(newEvents.map((e) => e.slug));
+  memoryDynamicEvents = [
+    ...newEvents,
+    ...memoryDynamicEvents.filter((e) => !newSlugs.has(e.slug)),
+  ].slice(0, 50);
 }
 
 export function saveDynamicDailyEvents(newEvents: EconomicEvent[]): void {
+  const newSlugs = new Set(newEvents.map((e) => e.slug));
+  cacheRuntimeEvents(newEvents);
+
   try {
     const existing = getDynamicDailyEvents();
-    const newSlugs = new Set(newEvents.map((e) => e.slug));
-    
-    // Put newest/updated events first, keeping remaining historical briefings
     const combined = [...newEvents, ...existing.filter((e) => !newSlugs.has(e.slug))];
     const targetPath = getRuntimeStoragePath();
     const dir = path.dirname(targetPath);
@@ -52,8 +82,8 @@ export function saveDynamicDailyEvents(newEvents: EconomicEvent[]): void {
       fs.mkdirSync(dir, { recursive: true });
     }
     fs.writeFileSync(targetPath, JSON.stringify(combined.slice(0, 50), null, 2), "utf8");
-  } catch (err) {
-    console.error("Non-fatal note: could not persist to disk, continuing in memory:", err);
+  } catch {
+    // In-memory cache already updated
   }
 }
 
@@ -62,7 +92,6 @@ export function getAllEvents(): EconomicEvent[] {
   const seenSlugs = new Set<string>();
   const combined: EconomicEvent[] = [];
 
-  // Dynamic daily events first (newest)
   for (const event of dynamicEvents) {
     if (!seenSlugs.has(event.slug)) {
       seenSlugs.add(event.slug);
@@ -70,7 +99,6 @@ export function getAllEvents(): EconomicEvent[] {
     }
   }
 
-  // Baseline events
   for (const event of SAMPLE_EVENTS) {
     if (!seenSlugs.has(event.slug)) {
       seenSlugs.add(event.slug);
